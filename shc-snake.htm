@@ -1,0 +1,533 @@
+<head>
+<script language = "JavaScript">
+//  Snake 1.0 - game for web browsers.
+
+    var isNS = (( navigator.appName == "Netscape" ) && ( parseInt( navigator.appVersion ) >= 4));
+    var snDelay;    // Speed decrease
+    var picCount;   // User score
+    var firstly = 1;// First time play flag
+    var timer = 0;  // Timer ID
+    var aiMode;     // AI mode on/off
+    var headSeg;    // Head of snake
+    var head_x;     // x of head 
+    var head_y;     // y of head
+    var max_x;      // snake head bounds 
+    var max_y;
+    var min_x;
+    var min_y;
+    var wwidth;     // window size
+    var wheight;
+    var ydir, xdir;
+
+ 
+    function entryPoint()
+    {
+        if ( initVariables() )
+        { 
+            drawBorder();
+            createHead();
+            addNewTarget();
+            showTitle();
+            if ( firstly )
+            {
+                dlgDrawWelcome();
+            }
+            else
+            {
+                attachEvents();
+            }
+        }
+        else
+        {
+            drawUnablePlay();
+        }
+    }
+
+
+    function initVariables()
+    {
+        snDelay = 100;
+        aiMode = 0;
+        picCount = 0;
+        ydir = xdir = '';
+        var allCorrect = 1;
+
+        if (isNS)
+        {
+            wwidth = window.innerWidth;
+            wheight = window.innerHeight;
+        }
+        else
+        {
+            wwidth = document.body.clientWidth;
+            wheight = document.body.clientHeight;
+        }
+        
+        if ( wwidth < 90 || wheight < 90 ) allCorrect = 0;
+        return allCorrect;
+    }
+
+
+    function showTitle()
+    {
+        document.title = "Your Score: " + eval( picCount - 2 );
+        
+        if ( ydir == '' && xdir == '' )
+        {
+            document.title += " Press arrow key to start the game.";
+        }
+        else if ( timer )
+        {
+            document.title += " Press spacebar for pause.";
+        }
+        else
+        {
+            document.title += " Game paused. Press spacebar to continue.";
+        }
+    }	
+
+
+    function attachEvents()
+    {
+        document.onkeydown = startHandler;
+    }
+
+
+///////////////////////// Browser-dependent wrappers /////////////////////////
+
+    function getNum( str_px )
+    {
+        var num = 0;
+
+        for( var i = 0; i < str_px.length - 2; i++ )
+        {
+           num = 1 * str_px.charAt( i ) + num * 10;
+        }
+        return num;
+    }
+
+    function snakeGetSegment( arg_segId )
+    {
+        var snakeSeg;
+        
+        if ( isNS )
+        {
+            snakeSeg = document.getElementById( arg_segId ).style;
+            snakeSeg.segX = getNum( snakeSeg.left );
+            snakeSeg.segY = getNum( snakeSeg.top );
+        }
+        else
+        {
+            snakeSeg = eval('document.all.' + arg_segId + '.style');
+            snakeSeg.segX  = snakeSeg.pixelLeft;
+            snakeSeg.segY  = snakeSeg.pixelTop;
+        }
+        return snakeSeg;
+    }
+
+
+    function snakeMoveSegmentTo( arg_seg_style, arg_x, arg_y )
+    {
+        if ( isNS )
+        {
+            arg_seg_style.left = arg_x;
+            arg_seg_style.top = arg_y;
+        }	
+        else
+        {
+            arg_seg_style.pixelLeft = arg_x;
+            arg_seg_style.pixelTop  = arg_y;
+        }
+
+        arg_seg_style.segX = arg_x;
+        arg_seg_style.segY = arg_y;
+    }
+
+
+ ///////////////////////// Browser-undependent code /////////////////////////
+
+    function createHead()
+    {
+        var object = document.createElement('div');		
+        object.id = "seg1";
+        object.innerHTML = '<img src="img/head.gif" border="0">';
+        object.style.cssText = "Z-INDEX: -1; POSITION: absolute; VISIBILITY: visible";
+        head_x = min_x;
+        head_y = min_y;
+        
+        snakeMoveSegmentTo( object.style, head_x, head_y );
+		document.getElementsByTagName('body')[0].appendChild(object);     
+        headSeg = snakeGetSegment( object.id );
+        picCount = 1;
+    }
+
+
+    function addNewTarget()
+    {
+        var object = document.createElement('div');
+        picCount++;
+        object.id = "seg" + picCount;
+        object.innerHTML = '<img src="img/seg.gif" border="0">';
+        object.style.cssText = "Z-INDEX: -1; POSITION: absolute; VISIBILITY: visible";
+        var rnd_x = getrandom( min_x, max_x );
+        var rnd_y = getrandom( min_y, max_y );     
+        snakeMoveSegmentTo( object.style, rnd_x, rnd_y );
+        document.getElementsByTagName('body')[0].appendChild( object );
+    }
+
+
+    function getrandom( min_random, max_random )
+    {
+        var range = max_random - min_random + 1;
+        return Math.floor(Math.random() * range) + min_random;
+    }
+
+
+    function dragSnake()
+    {
+       if ( picCount > 2 )
+       {	   
+            for ( var i = picCount - 1; i > 1; i-- )
+            {
+                var idCur = "seg" + i;
+                var idNext = "seg" + ( i - 1 );
+                var curSeg = snakeGetSegment( idCur );
+                var nxtSeg = snakeGetSegment( idNext );             
+                snakeMoveSegmentTo( curSeg, nxtSeg.segX, nxtSeg.segY );
+            }
+        }
+        snakeMoveSegmentTo( headSeg, head_x, head_y );
+    }
+
+
+    function checkSnakeAt( arg_head_x, arg_head_y )
+    {
+        if ( ( arg_head_y < min_y ) || ( arg_head_y > max_y )
+          || ( arg_head_x > max_x ) || ( arg_head_x < min_x ) )
+        {
+            return 0;
+        }
+        if ( picCount > 2 )
+        {
+            for ( var i = picCount - 1; i > 1; i-- )
+            {
+                var curSeg = snakeGetSegment( "seg" + i );
+                
+                if ( ( curSeg.segX == arg_head_x )
+                  && ( curSeg.segY == arg_head_y ) )
+                return 0;
+            }
+        }
+        return 1;
+    }
+
+
+    function gameOver()
+    {
+        if ( timer )
+        {
+            clearTimeout( timer );
+            timer = 0;
+        }
+        dlgDrawGameOver();
+    }
+
+
+    function gameOverOnResize()
+    {
+        if ( timer )
+        {
+            clearTimeout( timer );
+            timer = 0;
+        }
+        for( var i = 0; i < picCount; i++ )
+        {
+            document.getElementsByTagName('body')[0].
+            removeChild( document.getElementsByTagName('body')[0].lastChild );
+        }
+        entryPoint();
+    }
+
+
+    function getCurTarget()
+    {
+        return snakeGetSegment( "seg" + picCount );
+    }
+ 
+ 
+    function lookForTarget()
+    {
+        var dx, dy;
+        var deltaMin = 16;
+        var curTarget = getCurTarget();
+
+        dx = Math.abs( curTarget.segX - headSeg.segX );
+        dy = Math.abs( curTarget.segY - headSeg.segY );
+
+        if ( dx < deltaMin && dy < deltaMin )
+        {
+            addNewTarget();
+            showTitle();
+            snDelay = ( snDelay >= 2 ) ? snDelay - 2 : 0;
+        }
+    }
+
+
+   /////////////////////////// AI ////////////////////////////
+ 
+    function snakeAI()
+    {
+        var deltaMin = 16;
+        var step = 30;
+        var curTarget = getCurTarget();
+        var dx = curTarget.segX - head_x;
+        var dy = curTarget.segY - head_y;
+
+        xdir = ydir = 0;
+        if ( Math.abs( dx ) < deltaMin ) dx = 0;
+        if ( Math.abs( dy ) < deltaMin ) dy = 0;
+        if ( dx > 0 && checkSnakeAt( head_x + step, head_y ) ) xdir = step;
+        else if ( dx < 0 && checkSnakeAt( head_x - step, head_y ) ) xdir = -step;
+        else if ( dy > 0 && checkSnakeAt( head_x, head_y + step ) ) ydir = step;
+        else if ( dy < 0 && checkSnakeAt( head_x, head_y - step ) ) ydir = -step;
+        else if ( checkSnakeAt( head_x - step, head_y ) ) xdir = -step;
+        else if ( checkSnakeAt( head_x, head_y + step ) ) ydir = step;
+        else if ( checkSnakeAt( head_x, head_y - step ) ) ydir = -step;
+        else if ( checkSnakeAt( head_x + step, head_y ) ) xdir = step;
+    }
+
+
+   /////////////////////////// Event Handlers ////////////////////////////
+  
+   function startHandler( e )
+   {
+        var eCode = ( isNS ) ? e.which : event.keyCode;
+        var keyArrow = ( eCode > 36 && eCode < 41 );
+        var keyShift = ( eCode === 16 );
+        
+        if ( keyShift )
+        {
+            switchMode();
+        }
+        else if ( keyArrow )
+        {
+            if ( !isNS ) var e = event;
+            keyDownHandler( e );
+        }
+        if ( ( keyShift && aiMode ) || keyArrow )
+        {
+            document.onkeydown = keyDownHandler;
+            lookForTarget();
+            mainLoop();
+            showTitle();
+        }
+   }
+
+
+    function keyDownHandler( e )
+    {
+        switch ( ( isNS ) ? e.which : event.keyCode )
+        {
+            case 16: // left shift
+                switchMode();
+				break;
+            case 32: // space
+                gamePauseResume();
+				break;
+            case 37: // left
+                xdir = -30;
+				ydir = 0;
+                break;
+            case 38: // down
+                ydir = -30;
+				xdir = 0;
+                break;
+            case 39: // right
+                xdir = 30;
+				ydir = 0;
+                break;
+            case 40: // up
+                ydir = 30;
+				xdir = 0;
+                break;
+        }   
+    }
+
+
+    function gamePauseResume()
+    {
+        if ( timer ) 
+        {
+            clearTimeout( timer ); timer = 0;
+        }
+        else
+        {
+            mainLoop();
+        }
+        showTitle();
+    } 
+
+
+    function mainLoop()
+    {
+        if ( aiMode ) snakeAI();
+        head_x += xdir;
+        head_y += ydir;
+        var snOk = checkSnakeAt( head_x, head_y );
+
+        if ( !snOk )
+        {
+            gameOver();
+        }
+        else
+        {
+            dragSnake();
+            lookForTarget();
+            timer = setTimeout( 'mainLoop()', snDelay );
+        }
+    }
+
+
+   /////////////////////////// Draw borders ////////////////////////////
+
+    function switchMode()
+    {
+        window.aiMode = window.aiMode ? 0 : 1;
+        setBorderColor( window.aiMode );
+    }
+
+
+    function setBorderColor( arg_mode )
+    {
+        strColor = ( arg_mode ) ? "#CD1076" : "#FFD700";
+        var scrStyle = document.getElementById( 'main' ).style;        
+        scrStyle.borderLeftColor = scrStyle.borderRightColor = 
+        scrStyle.borderTopColor = scrStyle.borderBottomColor = strColor;
+    }
+
+
+    function drawBorder()
+    {
+        var object = document.getElementsByTagName('body')[0];
+        object.innerHTML = '<div class = "brd" id = "main"></div>';
+        object.style.backgroundColor = "#000000";
+        
+        var scrStyle = document.getElementById( 'main' ).style;
+        var minT = 8; var minB = 20;
+        var vertSize = ( ( wwidth - minT * 2 ) % 30 );
+        var xLeft =  minT + Math.floor( vertSize / 2 );
+        var xRight = xLeft + vertSize % 2;
+
+        var yTop = xRight;        
+        var horSize = ( ( wheight - yTop - minB ) % 30 );
+        var yBottom = minB + horSize;
+
+        scrStyle.borderTop = yTop + "px solid";
+        scrStyle.borderBottom = yBottom + "px solid";
+        scrStyle.borderLeft = xLeft + "px solid";
+        scrStyle.borderRight = xRight + "px solid";
+        setBorderColor( aiMode );
+        min_x = xLeft;
+        max_x = wwidth - xRight - 30;
+        min_y = yTop;
+        max_y = wheight - yBottom - 30;
+
+        if ( isNS )
+        {
+            scrStyle.borderRadius = "20px";
+            scrStyle.height = ( wheight - yTop - yBottom ) + "px"; // hack.
+        }
+    }
+
+
+    function drawUnablePlay()
+    {
+        var object = document.getElementsByTagName('body')[0];
+        object.innerHTML = '<h2 align = "center" style = "margin: 8px; border:1px solid #000000"> UNABLE TO PLAY SNAKE</h2>';
+        object.style.backgroundColor = "#FF0000"; // Red
+        document.title = "Unable to play Snake";
+    }
+
+
+    function dlgHandler( arg_dlg )
+    {
+        arg_dlg.style.visibility = "hidden";
+        
+        if ( arg_dlg.id == "dlgGameOver" )
+        {
+            for( var i = 0; i < picCount + 2; i++ )
+            {
+                document.getElementsByTagName('body')[0].
+                removeChild( document.getElementsByTagName('body')[0].lastChild );
+            }
+            entryPoint();
+        }
+        else
+        {
+            document.getElementsByTagName('body')[0].
+            removeChild( document.getElementsByTagName('body')[0].lastChild );
+            attachEvents();
+            firstly = 0;
+        }
+    }
+
+
+    function dlgDrawWelcome()
+    {
+        var object = document.createElement('div');
+        object.id = "dlgWelcome";
+        object.className = "dlg_welcome_class";
+        object.align = "center"; 
+        object.innerHTML = "<p> Welcome to Snake 1.0 !</p>";
+        object.innerHTML += '<p align="left">Drive snake with arrow keys,<br/>Spacebar - pause/resume game,<br/> Shift key - AI mode on/off.</p>';
+        object.innerHTML += '<button onclick="dlgHandler( dlgWelcome );"> Play ! </button>';
+        document.getElementsByTagName('body')[0].appendChild( object );
+        snakeMoveSegmentTo( object.style, ( wwidth - object.clientWidth ) / 2 , ( wheight - object.clientHeight ) / 2 );
+    }
+
+
+    function dlgDrawGameOver()
+    {
+        document.onkeydown = "";
+        var object = document.createElement('div');
+        object.id = "dlgGameOver";
+        object.className = "dlg_welcome_class";
+        object.align = "center"; 
+        object.innerHTML = "<p>GAME OVER !</p>";
+        object.innerHTML += '<p align="left">Your score: ' + ( picCount - 2 ) + '</p>';
+        object.innerHTML += '<button onclick="dlgHandler( dlgGameOver );"> Play again! </button>';
+        object.style.borderColor = ( aiMode ) ? "#CD1076" : "#FFD700";
+        document.getElementsByTagName('body')[0].appendChild( object );
+        snakeMoveSegmentTo( object.style, ( wwidth - object.clientWidth ) / 2, ( wheight - object.clientHeight ) / 2 );
+    }
+</script>
+</head>
+
+<style type="text/css">
+    html, body
+    {
+        width:100%;
+        height:100%;
+        padding:0px;
+        margin:0px;
+    }
+
+    DIV.brd
+    {
+        height:100%;
+        padding:0px;
+    }
+ 
+    .dlg_welcome_class
+    {
+        position: absolute;
+        padding: 20px;
+        border: 4px solid #FFD700;
+        border-radius: 5px;
+        background: white;
+        color: blue;
+    }
+</style>
+
+<body OnLoad = "entryPoint();" OnResize = "gameOverOnResize();">
+<div class = "brd" id = "main"></div>
