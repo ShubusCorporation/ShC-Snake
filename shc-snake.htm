@@ -1,14 +1,13 @@
 <head>
 <script language = "JavaScript">
-//  Snake 1.0 - game for web browsers.
+//  Motley Belt Snake 1.0 - game for web browsers.
 
-    var isNS = (( navigator.appName == "Netscape" ) && ( parseInt( navigator.appVersion ) >= 4));
+    var isNS = ( ( navigator.appName == "Netscape" ) || ( navigator.appName == "Opera" ) );
     var snDelay;    // Speed decrease
     var picCount;   // User score
     var firstly = 1;// First time play flag
     var timer = 0;  // Timer ID
     var aiMode;     // AI mode on/off
-    var aiDir = 1;
     var headSeg;    // Head of snake
     var head_x;     // x of head 
     var head_y;     // y of head
@@ -22,8 +21,6 @@
     var snake_record = -1;
     var ydir, xdir;
 
-    var testPic;
- 
     function entryPoint()
     {
         initVariables();
@@ -65,29 +62,38 @@
 
 
     function gameShowTitle()
-    {      
-        var infoText = document.getElementById( "info_center" );
+    {
+        var titleTxt = '';
+        var infoText = '';
+        var scoreTxt = " Score: " + ( picCount - 2 );
 
         if ( firstly )
         {
-            infoText.innerHTML = "<strong>Welcome to Snake 1.0</strong>";
+            titleTxt = "Snake Game: Hello!";
+            infoText = "<strong>Welcome to Snake 1.0</strong>";
         }
         else if ( ydir == 0 && xdir == 0 )
         {
-            infoText.innerHTML = "<strong>Press arrow key to start the game.</strong>";
+            titleTxt = "Snake Game: Waiting for start..";
+            infoText = "<strong>Press arrow key to start the game.</strong>";
         }
         else if ( timer )
         {
-            infoText.innerHTML = "<strong>Press spacebar for pause.</strong>";
+            titleTxt = "Running.." + scoreTxt;
+            infoText = "<strong>Press spacebar for pause.</strong>";
         }
         else if ( document.getElementById('dlgGameOver') )
         {
-            infoText.innerHTML = "<strong>GAME OVER.<strong>";
+            titleTxt = "GAME OVER." + scoreTxt;
+            infoText = "<strong>GAME OVER.<strong>";
         }
         else
         {
-            infoText.innerHTML = "<strong>Game paused. Press spacebar to continue.</strong>";
+            titleTxt = "Paused." + scoreTxt;
+            infoText = "<strong>Game paused. Press spacebar to continue.</strong>";
         }
+        if ( titleTxt ) document.title = titleTxt;
+        if ( wwidth > 470 ) document.getElementById( "info_center" ).innerHTML = infoText;
     }	
 
     
@@ -95,14 +101,17 @@
     {
         var score = picCount - 2;
         var myDiv = document.getElementById( "info_right" );
-        document.title = "Snake Game. Your Score: " + score;
         myDiv.innerHTML = "<strong>Score : " + score + "</strong>";
-        
+
         if ( score > snake_record )
         {
             snake_record = score;
             myDiv = document.getElementById( "info_left" );
             myDiv.innerHTML = "<strong>Record : " + score + "</strong>";
+        }
+        if ( timer )
+        {
+            document.title = "Running.. Score: " + score;
         }
     }
 
@@ -164,14 +173,12 @@
     }
 
 
- ///////////////////////// Browser-undependent code /////////////////////////
-
     function getPicSize()
     {
         var object = document.createElement('div');
         var docBody = document.getElementsByTagName('body')[0];
         object.id = "test";
-        object.innerHTML = '<img src="img/test.gif" border="0">';
+        object.innerHTML = '<img src="img/head.gif" border="0">';
         object.style.cssText = "Z-INDEX: 1; POSITION: absolute; VISIBILITY: visible";
         docBody.appendChild( object );
         var picWidth = object.clientWidth;
@@ -184,17 +191,21 @@
         }
         else // Issue 58715 -  http://code.google.com/p/chromium/issues/detail?id=58715
         {
-            head_sz = 18;
+            head_sz = 20;
         }
     }
 
+
+ ///////////////////////// Browser-undependent code /////////////////////////
 
     function snakeCreateHead()
     {
         var object = document.createElement('div');
         object.id = "seg1";
-        object.innerHTML = '<img src="img/head.gif" border="0">';
+        object.innerHTML = '<img src="img/head.gif" alt="" border="0">';
         object.style.cssText = "Z-INDEX: 2; POSITION: absolute; VISIBILITY: visible";
+        object.lastChild.width = head_sz;
+        object.lastChild.height = head_sz;
         head_x = min_x;
         head_y = min_y;
         snakeMoveDivTo( object.style, head_x, head_y );       
@@ -210,9 +221,11 @@
         var object = document.createElement('div');
         picCount++;
         object.id = "seg" + picCount;
-        object.innerHTML = '<img src="img/seg.gif" border="0">';
+        object.innerHTML = '<img src="img/seg.gif" alt="" border="0">';
         object.style.cssText = "Z-INDEX: 1; POSITION: absolute; VISIBILITY: visible";
         object.style.backgroundColor = "#FF6347";
+        object.lastChild.width = head_sz;
+        object.lastChild.height = head_sz;
         var rnd_x = getrandom( min_x, max_x );
         var rnd_y = getrandom( min_y, max_y );
         snakeMoveDivTo( object.style, rnd_x, rnd_y );
@@ -356,19 +369,21 @@
     function snakeAI()
     {
         var dist = { dx :0, dy :0 };
-        var aiStep = head_sz * aiDir;
+        var aiStep = head_sz;
         var freeL = 0;
         var freeT = 0;
         
         snakeGetDistance( dist );
+        absDx = Math.abs( dist.dx );
+        absDy = Math.abs( dist.dy );
         xdir = ydir = 0;
         
-        if ( dist.dx > 0 && snakeCheckAt( head_x + aiStep, head_y ) )
+        if ( dist.dx > 0 && absDx >= absDy && snakeCheckAt( head_x + aiStep, head_y ) )
         { 
             freeL = snakeAIFreelTest( head_x + aiStep, head_y );
             xdir = aiStep;    
         }
-        if ( dist.dx < 0 && snakeCheckAt( head_x - aiStep, head_y ) )
+        if ( dist.dx < 0 && absDx >= absDy && snakeCheckAt( head_x - aiStep, head_y ) )
         {
             freeT = snakeAIFreelTest( head_x - aiStep, head_y );
             
@@ -378,7 +393,7 @@
                 xdir = -aiStep;
             }
         }
-        if ( dist.dy > 0 && snakeCheckAt( head_x, head_y + aiStep ) )
+        if ( dist.dy > 0 && absDy > absDx && snakeCheckAt( head_x, head_y + aiStep ) )
         {
             freeT = snakeAIFreelTest( head_x, head_y + aiStep );
             
@@ -389,7 +404,7 @@
                 xdir = 0;
             }
         }
-        if ( dist.dy < 0 && snakeCheckAt( head_x, head_y - aiStep ) )
+        if ( dist.dy < 0 && absDy > absDx && snakeCheckAt( head_x, head_y - aiStep ) )
         {
             freeT = snakeAIFreelTest( head_x, head_y - aiStep );
             
@@ -436,9 +451,8 @@
                     ydir = 0;
                 }
             }
-            if ( !xdir && !ydir ) xdir = head_sz;
-            aiDir = ( aiDir > 0 ) ? -1 : 1;
         }
+        if ( !xdir && !ydir ) xdir = head_sz;
     }
 
 
@@ -593,16 +607,19 @@
         scrStyle.borderTop = yTop + "px solid";
         scrStyle.borderBottom = yBottom + "px solid";
         scrStyle.borderLeft = xLeft + "px solid";
-        scrStyle.borderRight = xRight + "px solid";
-        scrStyle.borderRadius = head_sz + "px";
-
+        scrStyle.borderRight = xRight + "px solid"; 
+        dlgInfoCreate( xLeft, xRight, yBottom - head_sz );
+ 
         if ( isNS )
         {
-            scrStyle.height = ( wheight - yTop - yBottom ) + "px";
+            scrStyle.height = ( wheight - yTop - yBottom );
+        }      
+        if ( navigator.appName != "Opera" )
+        {
+            scrStyle.borderRadius = head_sz;
         }
-        
-        dlgInfoCreate( xLeft, xRight, yBottom - head_sz );
         setBorderColor( aiMode );
+        
         return 1;
     }
 
@@ -641,7 +658,7 @@
 
     function dlgDrawWelcome()
     {
-        var htmlCode = "<h4> Welcome to Snake 1.0 !</h4>";
+        var htmlCode = '<h4>Welcome to Snake 1.0 !</h4>';
         htmlCode += '<p align="left">Drive the snake with arrow keys,<br/>Spacebar - pause/resume game,<br/> Shift key - AI mode on/off.</p>';
         htmlCode += '<button onclick = "dlgHandler( dlgWelcome );"> Play ! </button>';
         dlgCreate( "dlgWelcome", htmlCode );
@@ -651,7 +668,7 @@
     function dlgDrawGameOver()
     {
         var htmlCode = "<h4> GAME OVER ! </h4>";
-        htmlCode += '<p align="left">Your score: ' + ( picCount - 2 ) + '</p>';
+        htmlCode += '<p align="center">Your score: ' + ( picCount - 2 ) + '</p>';
         htmlCode += '<button onclick = "dlgHandler( dlgGameOver );"> Play again! </button>';
         dlgCreate( "dlgGameOver", htmlCode );
         gameShowTitle();
@@ -749,5 +766,3 @@
 </style>
 
 <body OnLoad = "entryPoint();" OnResize = "gameOverOnResize();">
-    <div class = "brd" id = "main"></div>
- 
