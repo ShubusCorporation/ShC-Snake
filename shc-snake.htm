@@ -1,4 +1,4 @@
-<head>
+﻿<head>
 <script language = "JavaScript">
 //  Snake 1.0 - game for web browsers.
 
@@ -22,7 +22,7 @@
     var min_y;
     var wwidth;     // window size
     var wheight;
-    var snake_record = -1;
+    var snake_record = 0;
     var ydir, xdir;
 
     function entryPoint()
@@ -109,11 +109,17 @@
         var myDiv = document.getElementById( "info_right" );
         myDiv.innerHTML = "<strong>Score : " + score + "</strong>";
 
-        if ( score > snake_record )
+        if ( snake_record && score > snake_record )
         {
-            snake_record = score;
             myDiv = document.getElementById( "info_left" );
             myDiv.innerHTML = "<strong>Record : " + score + "</strong>";
+            myDiv = document.getElementById( "info_right" );
+            myDiv.innerHTML = "<strong>Old Rec: " + snake_record + "</strong>";
+        }
+        else
+        {
+            myDiv = document.getElementById( "info_right" );
+            myDiv.innerHTML = "<strong>Score : " + score + "</strong>";
         }
         if ( timer )
         {
@@ -254,7 +260,7 @@
             var idCur = "seg" + i;
             var idNext = "seg" + ( i - 1 );
             var curSeg = snakeGetSegment( idCur );
-            var nxtSeg = snakeGetSegment( idNext );             
+            var nxtSeg = snakeGetSegment( idNext );
             snakeMoveDivTo( curSeg, nxtSeg.segX, nxtSeg.segY );
         }
         snakeMoveDivTo( headSeg, head_x, head_y );
@@ -417,14 +423,18 @@
 
     var aiGoPath = function()
     {
-        xdir = ydir  = 0;
-
-        if ( aiPath == "" || ( arguments.callee.ind == aiPath.length ) )
+        if ( aiPath == "" || ( arguments.callee.ind == aiPath.length ) || ( aiPath.length > xarr + yarr ) )
         {
             aiPreparePath();
         }
-        if ( aiPath != "" )
+        if ( aiPath == "")
         {
+            aiGoHeuristic();
+        }
+        else
+        {
+            xdir = ydir  = 0;
+
             switch ( aiPath.charAt( arguments.callee.ind++ ) )
             {
             case 'u':
@@ -440,10 +450,6 @@
                 xdir = -head_sz;
                 break;
             }
-        }
-        else
-        {
-            aiGoHeuristic();
         }
     };
 
@@ -530,12 +536,14 @@
     function aiGoHeuristic()
     {
         var freeL = 0;
-        var freeT = 0;    
+        var freeT = 0;
+        var xold = xdir;
+        var yold = ydir;
         xdir = ydir = 0;
 
         if ( snakeCheckAt( head_x - head_sz, head_y ) )
         {
-            freeL = aiFreelTest( head_x - head_sz, head_y );             
+            freeL = aiFreelTest( head_x - head_sz, head_y );
             xdir = -head_sz;
         }
         if ( snakeCheckAt( head_x, head_y + head_sz ) )
@@ -568,9 +576,12 @@
                 ydir = 0;
             }
         }
-        if ( !xdir && !ydir ) xdir = head_sz;
+        if ( xdir == 0 && ydir == 0 )
+        {
+            xdir = xold;
+            ydir = yold;
+        }
     }
-
 
     function aiFreelTest( arg_x, arg_y )
     {
@@ -677,7 +688,7 @@
             mainLoop();
         }
         gameShowTitle();
-    } 
+    }
 
 
     function mainLoop()
@@ -702,9 +713,9 @@
 
    /////////////////////////// Draw borders ////////////////////////////
 
-    function setBorderColor( arg_style, arg_mode )
+    function setBorderColor( arg_style, arg_aimode )
     {
-        strColor = ( arg_mode ) ? "#CD1076" : "#FFC700";
+        strColor = ( arg_aimode ) ? "#66CDAA" : "#FFC700";
         arg_style.borderColor = strColor;
     }
 
@@ -717,7 +728,7 @@
         var scrStyle = object.style;
         object.id = "main";
         objBody.innerHTML = "";
-        objBody.style.backgroundColor = "#000000";
+        objBody.style.backgroundColor = "#0000CC";
         objBody.appendChild( object );
         // calculate borders size width.
         var minT = head_sz;
@@ -743,13 +754,13 @@
         scrStyle.borderTop = yTop + "px solid";
         scrStyle.borderBottom = yBottom + "px solid";
         scrStyle.borderLeft = xLeft + "px solid";
-        scrStyle.borderRight = xRight + "px solid";
+        scrStyle.borderRight = xRight + "px solid";        
         dlgInfoCreate( xLeft, xRight, yBottom );
         scrStyle.height = ( isNS ) ? ( wheight - yTop - yBottom ) : wheight;
 
         if ( navigator.appName != "Opera" )
         {
-            scrStyle.borderRadius = head_sz;
+            scrStyle.borderRadius = head_sz + "px";
         }
         setBorderColor( scrStyle, aiMode );
         return 1;
@@ -789,7 +800,7 @@
     function dlgDrawWelcome()
     {
         var htmlCode = '<h4>Welcome to Snake 1.0 !</h4>';
-        htmlCode += '<p align="left">Drive the snake with arrow keys,<br/>Spacebar - pause/resume game,<br/> Shift key - AI mode on/off.</p>';
+        htmlCode += '<p align="center">Drive the snake with arrow keys,<br/>Spacebar - pause/resume game,<br/> Shift key - AI mode on/off.</p>';
         htmlCode += '<button onclick = "dlgHandler( dlgWelcome );"> Play ! </button>';
         dlgCreate( "dlgWelcome", htmlCode );
     }
@@ -797,8 +808,29 @@
 
     function dlgDrawGameOver()
     {
-        var htmlCode = "<h4> GAME OVER ! </h4>";
-        htmlCode += '<p align="center">Your score: ' + ( picCount - 2 ) + '</p>';
+        var score = picCount - 2;
+        var htmlCode = "";
+
+        if ( score > snake_record )
+        {
+            snake_record = score;
+
+            if (aiMode)
+            {
+                htmlCode = '<h4 align="center"> Congratulate Me ! </h4>';
+                htmlCode += '<p align="center">I have made new record: ' + score + '</p>';
+            }
+            else
+            {
+                htmlCode = '<h4 align="center"> Congratulations ! </h4>';
+                htmlCode += '<p align="center">You have new record: ' + score + '</p>';
+            }
+        }
+        else
+        {
+            htmlCode = '<h4 align="center">Game over !</h4>';
+            htmlCode += '<p align="center">Your score: ' + score + '</p>';
+        }
         htmlCode += '<button onclick = "dlgHandler( dlgGameOver );"> Play again! </button>';
         dlgCreate( "dlgGameOver", htmlCode );
         gameShowTitle();
@@ -875,6 +907,7 @@
         position: absolute;
         bottom: 5;
         left: 5;
+        color : #FF4500;
         height: 30px;
     }
 
@@ -892,7 +925,7 @@
         bottom: 5;
         left: 0;
         width: 100%;
-        color: black;
+        color: blue;
         margin-right: 20;
         height: 30px;
     }  
