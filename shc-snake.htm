@@ -293,6 +293,8 @@
     function deleteObjects( arg_body )
     {
         var docBody = ( arg_body ) ? arg_body : document.getElementsByTagName('body')[0];
+        docBody.innerHTML = "";
+        docBody.style.backgroundColor = "";
         
         while( docBody.lastChild )
         {
@@ -580,46 +582,46 @@
 
     function drawBorder()
     {
-        var object = document.getElementsByTagName('body')[0];
-        object.innerHTML = '<div class = "brd" id = "main"></div>';
-        var scrStyle = document.getElementById( 'main' ).style;
+        // Create main field.
+        var objBody = document.getElementsByTagName('body')[0];
+        var object = document.createElement('div');
+        var scrStyle = object.style;
+        object.id = "main";
+        objBody.appendChild( object );
+        objBody.style.backgroundColor = "#000000";
+        // calculate borders size width.
         var minT = head_sz;
         var minB = head_sz * 2;
         var vertSize = ( ( wwidth - minT * 2 ) % head_sz );
-        var xLeft =  minT + Math.floor( vertSize / 2 );
+        var xLeft = minT + Math.floor( vertSize / 2 );
         var xRight = xLeft + vertSize % 2;
-        var yTop = head_sz;        
+        var yTop = head_sz;
         var horSize = ( ( wheight - yTop - minB ) % head_sz );
         var yBottom = minB + horSize;
-
-        min_x = xLeft;
-        max_x = wwidth - xRight - head_sz;
-        min_y = yTop;
-        max_y = wheight - yBottom - head_sz;
-
+        // Is there enough space for snake?
         if ( ( wheight - yTop - yBottom < head_sz * 2 )
           || ( wwidth - xLeft - xRight  < head_sz * 2 )
            )
         return 0;
-
-        object.style.backgroundColor = "#000000";
+        // calculate field boundaries
+        min_x = xLeft;
+        max_x = wwidth - xRight - head_sz;
+        min_y = yTop;
+        max_y = wheight - yBottom - head_sz;
+        // draw borders
         scrStyle.cssText = "Z-INDEX: -1";
         scrStyle.borderTop = yTop + "px solid";
         scrStyle.borderBottom = yBottom + "px solid";
         scrStyle.borderLeft = xLeft + "px solid";
         scrStyle.borderRight = xRight + "px solid"; 
-        dlgInfoCreate( xLeft, xRight, yBottom - head_sz );
- 
-        if ( isNS )
-        {
-            scrStyle.height = ( wheight - yTop - yBottom );
-        }      
+        dlgInfoCreate( xLeft, xRight, yBottom );
+        scrStyle.height = ( isNS ) ? ( wheight - yTop - yBottom ) : wheight;
+
         if ( navigator.appName != "Opera" )
         {
             scrStyle.borderRadius = head_sz;
         }
         setBorderColor( aiMode );
-        
         return 1;
     }
 
@@ -707,7 +709,14 @@
         docBody.appendChild( object3 );
         docBody.appendChild( object2 );
         docBody.appendChild( object1 );
-        object1.style.bottom = object2.style.bottom = object3.style.bottom = arg_bottom - object3.clientHeight;
+        object1.style.zIndex = object2.style.zIndex = object3.style.zIndex = 3;
+
+        var delta = arg_bottom - object1.clientHeight - head_sz;
+
+        if ( delta > 0 )
+            object1.style.bottom = object2.style.bottom = object3.style.bottom = delta;
+        else
+            object1.style.bottom = object2.style.bottom = object3.style.bottom = Math.floor( head_sz / 2 );
     }
 </script>
 </head>
