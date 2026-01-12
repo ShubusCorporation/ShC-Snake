@@ -8,6 +8,10 @@
     var firstly = 1;// First time play flag
     var timer = 0;  // Timer ID
     var aiMode;     // AI mode on/off
+    var aiPath = "";
+    var aiArr;
+    var xarr;
+    var yarr;
     var headSeg;    // Head of snake
     var head_x;     // x of head 
     var head_y;     // y of head
@@ -28,6 +32,7 @@
         
         if ( drawBorder() )
         {
+            aiInit();
             snakeCreateHead();
             snakeAddNewTarget();
             gameShowTitle();
@@ -89,7 +94,7 @@
             infoText = "<strong>GAME OVER.<strong>";
         }
         else
-        {
+        {  
             titleTxt = "Paused." + scoreTxt;
             infoText = "<strong>Game paused. Press spacebar to continue.</strong>";
         }
@@ -123,7 +128,7 @@
     }
 
 
-///////////////////////// Browser-dependent wrappers /////////////////////////
+///////////////////////// Browser-dependent code /////////////////////////
 
     function getNum( str_px )
     {
@@ -135,6 +140,7 @@
         }
         return num;
     }
+
 
     function snakeGetSegment( arg_segId )
     {
@@ -262,7 +268,6 @@
         {
             return 0;
         }
-
         for ( var i = picCount - 1; i > 1; i-- )
         {
             var curSeg = snakeGetSegment( "seg" + i );
@@ -321,20 +326,6 @@
     {
         return snakeGetSegment( "seg" + picCount );
     }
- 
- 
-    function snakeGetDistance( arg_dist )
-    {
-        var deltaMin = head_sz / 2 + 1;
-        var curTarget = getCurTarget();
-        var dx = curTarget.segX - headSeg.segX;
-        var dy = curTarget.segY - headSeg.segY;
-
-        if ( Math.abs( dx ) < deltaMin ) dx = 0;
-        if ( Math.abs( dy ) < deltaMin ) dy = 0;
-        arg_dist.dx = dx;
-        arg_dist.dy = dy;
-    }
 
 
     function snakeEatTarget()
@@ -344,16 +335,18 @@
         curTarget.backgroundColor =  ( 2263842 - ( picCount - 2 ) * 4096 ).toString( 16 ); //"#228B22"
         snakeAddNewTarget();
         gameShowScore();
-        snDelay = ( snDelay >= 2 ) ? snDelay - 2 : 0;
+        snDelay = ( snDelay >= 2 ) ? snDelay - 2 : 0;       
     }
 
 
     function lookForTarget()
     {
-        var dist = { dx :0, dy :0 };
-        snakeGetDistance( dist );
+        var deltaMin = head_sz / 2 + 1;
+        var curTarget = getCurTarget();
+        var dx = Math.abs( curTarget.segX - headSeg.segX );
+        var dy = Math.abs( curTarget.segY - headSeg.segY );
 
-        if ( !dist.dx && !dist.dy )
+        if ( dx < deltaMin && dy < deltaMin )
         {
             snakeEatTarget();
         }
@@ -361,112 +354,263 @@
 
 
    /////////////////////////// AI ////////////////////////////
- 
-    function snakeAI()
-    {
-        var dist = { dx :0, dy :0 };
-        var aiStep = head_sz;
-        var freeL = 0;
-        var freeT = 0;
-        
-        snakeGetDistance( dist );
-        absDx = Math.abs( dist.dx );
-        absDy = Math.abs( dist.dy );
-        xdir = ydir = 0;
-        
-        if ( dist.dx > 0 && absDx >= absDy && snakeCheckAt( head_x + aiStep, head_y ) )
-        { 
-            freeL = snakeAIFreelTest( head_x + aiStep, head_y );
-            xdir = aiStep;    
-        }
-        if ( dist.dx < 0 && absDx >= absDy && snakeCheckAt( head_x - aiStep, head_y ) )
-        {
-            freeT = snakeAIFreelTest( head_x - aiStep, head_y );
-            
-            if ( freeT > freeL )
-            {
-                freeL = freeT;
-                xdir = -aiStep;
-            }
-        }
-        if ( dist.dy > 0 && absDy > absDx && snakeCheckAt( head_x, head_y + aiStep ) )
-        {
-            freeT = snakeAIFreelTest( head_x, head_y + aiStep );
-            
-            if ( freeT > freeL )
-            {
-                freeL = freeT;
-                ydir = aiStep;
-                xdir = 0;
-            }
-        }
-        if ( dist.dy < 0 && absDy > absDx && snakeCheckAt( head_x, head_y - aiStep ) )
-        {
-            freeT = snakeAIFreelTest( head_x, head_y - aiStep );
-            
-            if ( freeT > freeL )
-            {
-                ydir = -aiStep;
-                xdir = 0;
-            }
-        }
-        if ( !xdir && !ydir )
-        {
-            if ( snakeCheckAt( head_x - head_sz, head_y ) )
-            {
-                freeL = snakeAIFreelTest( head_x - head_sz, head_y );             
-                xdir = -head_sz;
-            }
-           if ( snakeCheckAt( head_x, head_y + head_sz ) )
-            {
-                freeT = snakeAIFreelTest( head_x, head_y + head_sz );
-                
-                if ( freeT > freeL )
-                {
-                    freeL = freeT;
-                    ydir = head_sz;
-                    xdir = 0;
-                }
-            }  
-            if ( snakeCheckAt( head_x, head_y - head_sz ) )
-            {
-                if ( ( freeT = snakeAIFreelTest( head_x, head_y - head_sz ) ) > freeL )
-                {
-                    freeL = freeT;
-                    ydir = -head_sz;
-                    xdir = 0;
-                }
-            }
-            if ( snakeCheckAt( head_x + head_sz, head_y ) )
-            {
-                freeT = snakeAIFreelTest( head_x + head_sz, head_y );
 
-                if ( freeT > freeL )
-                {
-                    xdir = head_sz;
-                    ydir = 0;
-                }
+    function switchMode()
+    {
+        var scrStyle = snakeGetSegment( 'main' );
+        window.aiMode = !window.aiMode;
+        setBorderColor( scrStyle, window.aiMode );
+
+        if ( window.aiMode )
+        {
+            aiPreparePath();
+        }
+    }
+
+
+    function aiInit()
+    {
+        xarr = Math.floor( ( max_x - min_x + head_sz ) / head_sz );
+        yarr = Math.floor( ( max_y - min_y + head_sz ) / head_sz );
+        aiArr = new Array( xarr * yarr );
+    }
+
+
+    function  aiClearArr()
+    {
+        aiPath = "";
+
+        for ( var i = 0; i < aiArr.length; i++ )
+            aiArr[ i ] = 0;
+            
+        for ( var i = 1; i < picCount; i++ )
+        {
+            var idCur = "seg" + i;
+            var curSeg = snakeGetSegment( idCur );
+            var snkXY = { x : curSeg.segX, y : curSeg.segY };
+
+            aiConvertXY( snkXY );
+            aiSetCell( snkXY.x, snkXY.y, 1 );
+        }
+    }
+
+
+    function aiGetCell( arg_x, arg_y )
+    {
+        if ( arg_x > xarr - 1 || arg_x < 0 || arg_y > yarr - 1 || arg_y < 0 ) return 1;
+        return aiArr[ arg_y * xarr + arg_x ];
+    }
+    
+ 
+    function aiSetCell( arg_x, arg_y, arg_v )
+    {
+        aiArr[ arg_y * xarr + arg_x ] = arg_v;
+    }
+
+
+    function aiConvertXY( arg_xy )
+    {
+       arg_xy.x = Math.round( ( arg_xy.x - min_x ) / head_sz );
+       arg_xy.y = Math.round( ( arg_xy.y - min_y ) / head_sz );
+    }
+
+
+    var aiGoPath = function()
+    {
+        xdir = ydir  = 0;
+
+        if ( aiPath == "" || ( arguments.callee.ind == aiPath.length ) )
+        {
+            aiPreparePath();
+        }
+        if ( aiPath != "" )
+        {
+            switch ( aiPath.charAt( arguments.callee.ind++ ) )
+            {
+            case 'u':
+                ydir = head_sz;
+                break;
+            case 'd':
+                ydir = -head_sz;
+                break;
+            case 'r':
+                xdir = head_sz;
+                break;
+            case 'l':
+                xdir = -head_sz;
+                break;
+            }
+        }
+        else
+        {
+            aiGoHeuristic();
+        }
+    };
+
+
+    function aiPreparePath()
+    {
+        var str = "";
+        var curTarget = getCurTarget();
+        var target = { x : curTarget.segX, y : curTarget.segY };
+        var head   = { x : headSeg.segX, y : headSeg.segY };
+        aiPath = "";
+        aiGoPath.ind = 0;  // IE only: aiGo.ind = 0; 
+        aiConvertXY( target );
+        aiConvertXY( head );
+        aiClearArr();
+        aiSearchPath( head, target, str );
+    }
+
+
+    function aiSearchPath( arg_beg, arg_end, arg_str )
+    {
+        var i = 0;
+        var start;
+        var str = "";
+        var sx = arg_beg.x - arg_end.x;
+        var sy = arg_beg.y - arg_end.y;
+        var matrix = [
+                       [ 1,  0, 'r', 0 ] // 0. ->
+                     , [ 0,  1, 'u', 0 ] // 1. /\
+                     , [ -1, 0, 'l', 0 ] // 2. <-
+                     , [ 0, -1, 'd', 0 ] // 3. \/
+                     ];
+
+        if ( sx == 0 && sy == 0 )
+        {
+            aiPath = arg_str; // Ich finde dich!
+            return;
+        }
+        if ( sx > 0 )
+        {
+            matrix[2][3] += 1;
+        }
+        else if ( sx < 0 )
+        {
+            matrix[0][3] += 1;
+        }
+        if ( sy > 0 )
+        {
+            matrix[3][3] += 1;
+        }
+        else if ( sy < 0 )
+        {
+            matrix[1][3] += 1;
+        }
+        if ( Math.abs( sx ) > Math.abs( sy ) )
+        {
+            if ( sx > 0 ) matrix[2][3] += 1;
+                else matrix[0][3] += 1;
+        }
+        else
+        {
+           if ( sy > 0 )  matrix[3][3] += 1;
+                else matrix[1][3] += 1;
+        }
+        matrix.sort( function( a, b ) { return b[3] - a[3]; } );
+
+        for ( i = 0; i < 4; i++ )
+        {
+            var newx = arg_beg.x + matrix[i][0];
+            var newy = arg_beg.y + matrix[i][1];
+
+            if ( aiGetCell( newx, newy ) == 0 )
+            {             
+                aiSetCell( newx, newy, 1 );
+                start = { x : newx, y : newy };
+                str = arg_str + matrix[i][2];
+                aiSearchPath( start, arg_end, str );
+                if ( aiPath != "" ) return;
+            }       
+        }
+    }
+
+
+    function aiGoHeuristic()
+    {
+        var freeL = 0;
+        var freeT = 0;    
+        xdir = ydir = 0;
+
+        if ( snakeCheckAt( head_x - head_sz, head_y ) )
+        {
+            freeL = aiFreelTest( head_x - head_sz, head_y );             
+            xdir = -head_sz;
+        }
+        if ( snakeCheckAt( head_x, head_y + head_sz ) )
+        {
+            freeT = aiFreelTest( head_x, head_y + head_sz );
+
+            if ( freeT > freeL )
+            {
+                freeL = freeT;
+                ydir = head_sz;
+                xdir = 0;
+            }
+        }  
+        if ( snakeCheckAt( head_x, head_y - head_sz ) )
+        {
+            if ( ( freeT = aiFreelTest( head_x, head_y - head_sz ) ) > freeL )
+            {
+                freeL = freeT;
+                ydir = -head_sz;
+                xdir = 0;
+            }
+        }
+        if ( snakeCheckAt( head_x + head_sz, head_y ) )
+        {
+            freeT = aiFreelTest( head_x + head_sz, head_y );
+
+            if ( freeT > freeL )
+            {
+                xdir = head_sz;
+                ydir = 0;
             }
         }
         if ( !xdir && !ydir ) xdir = head_sz;
     }
 
 
-    function snakeAIFreelTest( arg_x, arg_y )
+    function aiFreelTest( arg_x, arg_y )
     {
-        return  snakeCheckAt( arg_x + head_sz, head_y ) 
-              + snakeCheckAt( arg_x - head_sz, head_y )
-              + snakeCheckAt( arg_x, head_y + head_sz )
-              + snakeCheckAt( arg_x, head_y - head_sz )
-              + snakeCheckAt( arg_x - head_sz , head_y - head_sz )
-              + snakeCheckAt( arg_x - head_sz , head_y + head_sz )
-              + snakeCheckAt( arg_x + head_sz , head_y + head_sz )
-              + snakeCheckAt( arg_x + head_sz , head_y - head_sz );
+        aiClearArr();
+        aiFreel.ind = 0;
+        aiFreel.matrix= [
+                        [  1,  0 ]
+                      , [ -1,  0 ]
+                      , [  0,  1 ]
+                      , [  0, -1 ]
+                        ];
+
+        var spoint  = { x : arg_x, y : arg_y };
+        aiConvertXY( spoint );
+        return aiFreel( spoint.x, spoint.y );
     }
-    
+
+
+    var aiFreel = function( arg_x, arg_y )
+    {
+        aiSetCell( arg_x, arg_y, 1 );
+        var matrix = arguments.callee.matrix;
+
+        for ( var i = 0; i < 4; i++ )
+        {
+            var newX = arg_x + matrix[i][0];
+            var newY = arg_y + matrix[i][1];
+
+            if ( aiGetCell( newX, newY ) == 0 )
+            {
+                arguments.callee.ind++;
+                aiFreel( newX, newY );
+            }
+        }
+        return arguments.callee.ind;
+    };
+
 
    /////////////////////////// Event Handlers ////////////////////////////
-  
+
    function startHandler( e )
    {
         var eCode = ( isNS ) ? e.which : event.keyCode;
@@ -538,7 +682,7 @@
 
     function mainLoop()
     {
-        if ( aiMode ) snakeAI();
+        if ( aiMode ) aiGoPath();
         head_x += xdir;
         head_y += ydir;
         var snOk = snakeCheckAt( head_x, head_y );
@@ -557,14 +701,6 @@
 
 
    /////////////////////////// Draw borders ////////////////////////////
-
-    function switchMode()
-    {
-        var scrStyle = snakeGetSegment( 'main' );
-        window.aiMode = window.aiMode ? 0 : 1;
-        setBorderColor( scrStyle, window.aiMode );
-    }
-
 
     function setBorderColor( arg_style, arg_mode )
     {
@@ -607,7 +743,7 @@
         scrStyle.borderTop = yTop + "px solid";
         scrStyle.borderBottom = yBottom + "px solid";
         scrStyle.borderLeft = xLeft + "px solid";
-        scrStyle.borderRight = xRight + "px solid"; 
+        scrStyle.borderRight = xRight + "px solid";
         dlgInfoCreate( xLeft, xRight, yBottom );
         scrStyle.height = ( isNS ) ? ( wheight - yTop - yBottom ) : wheight;
 
