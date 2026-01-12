@@ -51,7 +51,7 @@
         snDelay = 100;
         aiMode = 0;
         picCount = 0;
-        ydir = xdir = '';
+        ydir = xdir = 0;
 
         if (isNS)
         {
@@ -138,13 +138,8 @@
 
     function getNum( str_px )
     {
-        var num = 0;
-
-        for( var i = 0; i < str_px.length - 2; i++ )
-        {
-           num = 1 * str_px.charAt( i ) + num * 10;
-        }
-        return num;
+        if ( !str_px ) return 0;
+        return parseInt( String(str_px).replace('px',''), 10 ) || 0;
     }
 
 
@@ -172,9 +167,9 @@
     {
         if ( isNS )
         {
-            arg_seg_style.left = arg_x;
-            arg_seg_style.top = arg_y;
-        }	
+            arg_seg_style.left = arg_x + 'px';
+            arg_seg_style.top = arg_y + 'px';
+        }
         else
         {
             arg_seg_style.pixelLeft = arg_x;
@@ -293,7 +288,7 @@
             clearTimeout( timer );
             timer = 0;
         }
-        document.onkeydown = "";
+        document.onkeydown = null;
     }
 
 
@@ -338,7 +333,8 @@
     {
         var curTarget = getCurTarget();
 
-        curTarget.backgroundColor =  ( 2263842 - ( picCount - 2 ) * 4096 ).toString( 16 ); //"#228B22"
+        var val = (2263842 - (picCount - 2) * 4096) & 0xFFFFFF;
+        curTarget.backgroundColor = "#" + val.toString(16).padStart(6,'0');
         snakeAddNewTarget();
         gameShowScore();
         snDelay = ( snDelay >= 2 ) ? snDelay - 2 : 0;       
@@ -706,7 +702,7 @@
         else
         {
             lookForTarget();
-            timer = setTimeout( 'mainLoop()', snDelay );
+            timer = setTimeout( mainLoop, snDelay );
         }
     }
 
@@ -715,7 +711,7 @@
 
     function setBorderColor( arg_style, arg_aimode )
     {
-        strColor = ( arg_aimode ) ? "#66CDAA" : "#FFC700";
+        var strColor = ( arg_aimode ) ? "#66CDAA" : "#FFC700";
         arg_style.borderColor = strColor;
     }
 
@@ -756,7 +752,7 @@
         scrStyle.borderLeft = xLeft + "px solid";
         scrStyle.borderRight = xRight + "px solid";        
         dlgInfoCreate( xLeft, xRight, yBottom );
-        scrStyle.height = ( isNS ) ? ( wheight - yTop - yBottom ) : wheight;
+        scrStyle.height = (wheight - yTop - yBottom) + 'px';
 
         if ( navigator.appName != "Opera" )
         {
@@ -860,8 +856,8 @@
         object1.id = "info_left";
         object2.id = "info_right";
         object1.innerHTML = "<strong>Record : " + snake_record + "</strong>";
-        object1.style.left = arg_margin_left;
-        object2.style.right = arg_margin_right;
+        object1.style.left = arg_margin_left + 'px';
+        object2.style.right = arg_margin_right + 'px';
         docBody.appendChild( object2 );
         docBody.appendChild( object1 );
         object1.style.zIndex = object2.style.zIndex = 3;
@@ -877,8 +873,8 @@
 
         var delta = arg_bottom - object1.clientHeight - head_sz;
         if ( delta <= 0 ) delta = 1;
-        object1.style.bottom = object2.style.bottom = delta; 
-        if ( object3 ) object3.style.bottom = delta;
+        object1.style.bottom = object2.style.bottom = delta + 'px';
+        if ( object3 ) object3.style.bottom = delta + 'px';
     }
 </script>
 </head>
