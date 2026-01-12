@@ -1,6 +1,6 @@
 <head>
 <script language = "JavaScript">
-//  Motley Belt Snake 1.0 - game for web browsers.
+//  Snake 1.0 - game for web browsers.
 
     var isNS = ( ( navigator.appName == "Netscape" ) || ( navigator.appName == "Opera" ) );
     var snDelay;    // Speed decrease
@@ -66,6 +66,7 @@
         var titleTxt = '';
         var infoText = '';
         var scoreTxt = " Score: " + ( picCount - 2 );
+        var infoCenter = document.getElementById( "info_center" );
 
         if ( firstly )
         {
@@ -93,10 +94,10 @@
             infoText = "<strong>Game paused. Press spacebar to continue.</strong>";
         }
         if ( titleTxt ) document.title = titleTxt;
-        if ( wwidth > 470 ) document.getElementById( "info_center" ).innerHTML = infoText;
+        if ( infoCenter ) infoCenter.innerHTML = infoText;
     }	
 
-    
+
     function gameShowScore()
     {
         var score = picCount - 2;
@@ -242,16 +243,13 @@
 
     function snakeDrag()
     {
-       if ( picCount > 2 )
-       {	   
-            for ( var i = picCount - 1; i > 1; i-- )
-            {
-                var idCur = "seg" + i;
-                var idNext = "seg" + ( i - 1 );
-                var curSeg = snakeGetSegment( idCur );
-                var nxtSeg = snakeGetSegment( idNext );             
-                snakeMoveDivTo( curSeg, nxtSeg.segX, nxtSeg.segY );
-            }
+        for ( var i = picCount - 1; i > 1; i-- )
+        {
+            var idCur = "seg" + i;
+            var idNext = "seg" + ( i - 1 );
+            var curSeg = snakeGetSegment( idCur );
+            var nxtSeg = snakeGetSegment( idNext );             
+            snakeMoveDivTo( curSeg, nxtSeg.segX, nxtSeg.segY );
         }
         snakeMoveDivTo( headSeg, head_x, head_y );
     }
@@ -264,16 +262,14 @@
         {
             return 0;
         }
-        if ( picCount > 2 )
+
+        for ( var i = picCount - 1; i > 1; i-- )
         {
-            for ( var i = picCount - 1; i > 1; i-- )
-            {
-                var curSeg = snakeGetSegment( "seg" + i );
-                
-                if ( ( curSeg.segX == arg_head_x )
-                  && ( curSeg.segY == arg_head_y ) )
-                return 0;
-            }
+            var curSeg = snakeGetSegment( "seg" + i );
+
+            if ( ( curSeg.segX == arg_head_x )
+              && ( curSeg.segY == arg_head_y ) )
+            return 0;
         }
         return 1;
     }
@@ -293,8 +289,6 @@
     function deleteObjects( arg_body )
     {
         var docBody = ( arg_body ) ? arg_body : document.getElementsByTagName('body')[0];
-        docBody.innerHTML = "";
-        docBody.style.backgroundColor = "";
         
         while( docBody.lastChild )
         {
@@ -566,17 +560,16 @@
 
     function switchMode()
     {
+        var scrStyle = snakeGetSegment( 'main' );
         window.aiMode = window.aiMode ? 0 : 1;
-        setBorderColor( window.aiMode );
+        setBorderColor( scrStyle, window.aiMode );
     }
 
 
-    function setBorderColor( arg_mode )
+    function setBorderColor( arg_style, arg_mode )
     {
-        strColor = ( arg_mode ) ? "#CD1076" : "#FFD700";
-        var scrStyle = snakeGetSegment( 'main' );
-        scrStyle.borderLeftColor = scrStyle.borderRightColor = 
-        scrStyle.borderTopColor = scrStyle.borderBottomColor = strColor;
+        strColor = ( arg_mode ) ? "#CD1076" : "#FFC700";
+        arg_style.borderColor = strColor;
     }
 
 
@@ -587,8 +580,9 @@
         var object = document.createElement('div');
         var scrStyle = object.style;
         object.id = "main";
-        objBody.appendChild( object );
+        objBody.innerHTML = "";
         objBody.style.backgroundColor = "#000000";
+        objBody.appendChild( object );
         // calculate borders size width.
         var minT = head_sz;
         var minB = head_sz * 2;
@@ -603,7 +597,7 @@
           || ( wwidth - xLeft - xRight  < head_sz * 2 )
            )
         return 0;
-        // calculate field boundaries
+        // calculate boundaries width
         min_x = xLeft;
         max_x = wwidth - xRight - head_sz;
         min_y = yTop;
@@ -621,7 +615,7 @@
         {
             scrStyle.borderRadius = head_sz;
         }
-        setBorderColor( aiMode );
+        setBorderColor( scrStyle, aiMode );
         return 1;
     }
 
@@ -637,8 +631,6 @@
 
     function dlgHandler( arg_dlg )
     {
-        arg_dlg.style.visibility = "hidden";
-        
         switch ( arg_dlg.id )
         {
         case "dlgGameOver":
@@ -684,39 +676,41 @@
         object.className = "dlg_welcome_class";
         object.align = "center";
         object.innerHTML = arg_innerHtml;
-        object.style.borderColor = ( aiMode ) ? "#CD1076" : "#FFD700";
         object.style.zIndex = 3;
+        setBorderColor( object.style, aiMode );
         document.getElementsByTagName('body')[0].appendChild( object );
         snakeMoveDivTo( object.style, ( wwidth - object.clientWidth ) / 2, ( wheight - object.clientHeight ) / 2 );
         object.lastChild.focus();    
     }
-    
-    
+
+
     function dlgInfoCreate( arg_margin_left, arg_margin_right, arg_bottom )
     {
         var object1 = document.createElement('div');
         var object2 = document.createElement('div');
-        var object3 = document.createElement('div');
         var docBody = document.getElementsByTagName('body')[0];
-
         object1.id = "info_left";
         object2.id = "info_right";
-        object3.id = "info_center";
         object1.innerHTML = "<strong>Record : " + snake_record + "</strong>";
         object1.style.left = arg_margin_left;
         object2.style.right = arg_margin_right;
-        object3.align = "center";
-        docBody.appendChild( object3 );
         docBody.appendChild( object2 );
         docBody.appendChild( object1 );
-        object1.style.zIndex = object2.style.zIndex = object3.style.zIndex = 3;
+        object1.style.zIndex = object2.style.zIndex = 3;
+
+        if ( wwidth > 470 )
+        {
+            var object3 = document.createElement('div');
+            object3.id = "info_center";
+            object3.align = "center";
+            docBody.appendChild( object3 );
+            object3.style.zIndex = 3;
+        }
 
         var delta = arg_bottom - object1.clientHeight - head_sz;
-
-        if ( delta > 0 )
-            object1.style.bottom = object2.style.bottom = object3.style.bottom = delta;
-        else
-            object1.style.bottom = object2.style.bottom = object3.style.bottom = Math.floor( head_sz / 2 );
+        if ( delta <= 0 ) delta = 1;
+        object1.style.bottom = object2.style.bottom = delta; 
+        if ( object3 ) object3.style.bottom = delta;
     }
 </script>
 </head>
@@ -730,12 +724,6 @@
         margin:0px;
     }
 
-    DIV.brd
-    {
-        height:100%;
-        padding:0px;
-    }
- 
     .dlg_welcome_class
     {
         position: absolute;
@@ -745,7 +733,7 @@
         background-color: #CCC0C0;
         color: blue;
     }
-    
+
     #info_left
     {
         position: absolute;
@@ -753,7 +741,7 @@
         left: 5;
         height: 30px;
     }
-        
+
     #info_right
     {
         position: absolute;
@@ -761,7 +749,7 @@
         right: 10;
         height: 30px;
     }
-        
+
     #info_center
     {
         position: absolute;
