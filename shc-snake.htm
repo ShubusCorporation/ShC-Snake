@@ -1,29 +1,46 @@
 ﻿<head>
 <script language = "JavaScript">
-//  Snake 1.0 - game for web browsers.
+//  ShC Snake - game for web browsers.
 
-    var isNS = ( ( navigator.appName == "Netscape" ) || ( navigator.appName == "Opera" ) );
-    var snDelay;    // Speed decrease
-    var picCount;   // User score
-    var firstly = 1;// First time play flag
-    var timer = 0;  // Timer ID
-    var aiMode;     // AI mode on/off
-    var aiPath = "";
-    var aiArr;
-    var xarr;
-    var yarr;
-    var headSeg;    // Head of snake
-    var head_x;     // x of head 
-    var head_y;     // y of head
-    var head_sz = 0;// head size
-    var max_x;      // snake head bounds
-    var max_y;
-    var min_x;
-    var min_y;
-    var wwidth;     // window size
-    var wheight;
-    var snake_record = 0;
-    var ydir, xdir;
+    let isNS = ( ( navigator.appName == "Netscape" ) || ( navigator.appName == "Opera" ) );
+    let snDelay;    // Speed decrease
+    let picCount;   // User score
+    let firstly = 1;// First time play flag
+    let timer = 0;  // Timer ID
+    let aiMode;     // AI mode on/off
+    let aiPath = "";
+    let aiArr;
+    let xarr;
+    let yarr;
+    let headSeg;    // Head of snake
+    let head_x;     // x of head 
+    let head_y;     // y of head
+    let head_sz = 0;// head size
+    let max_x;      // snake head bounds
+    let max_y;
+    let min_x;
+    let min_y;
+    let wwidth;     // window size
+    let wheight;
+    let snake_record = 0;
+    let ydir, xdir;
+
+    const SnakeGame = { state: { segments: [] } }; // store snake segments and related state
+
+    function addSegment( el, x, y )
+    {
+        SnakeGame.state.segments.push({ id: el.id, x: x, y: y, el: el });
+        picCount = SnakeGame.state.segments.length;
+    }
+
+    function getSegmentById( id )
+    {
+        for ( let i = 0; i < SnakeGame.state.segments.length; i++ )
+        {
+            if ( SnakeGame.state.segments[i].id == id ) return SnakeGame.state.segments[i];
+        }
+        return null;
+    }
 
     function entryPoint()
     {
@@ -68,10 +85,10 @@
 
     function gameShowTitle()
     {
-        var titleTxt = '';
-        var infoText = '';
-        var scoreTxt = " Score: " + ( picCount - 2 );
-        var infoCenter = document.getElementById( "info_center" );
+        const titleTxt = '';
+        const infoText = '';
+        const scoreTxt = " Score: " + ( picCount - 2 );
+        const infoCenter = document.getElementById( "info_center" );
 
         if ( firstly )
         {
@@ -99,27 +116,32 @@
             infoText = "<strong>Game paused. Press spacebar to continue.</strong>";
         }
         if ( titleTxt ) document.title = titleTxt;
-        if ( infoCenter ) infoCenter.innerHTML = infoText;
+        if ( infoCenter )
+        {
+            infoCenter.textContent = '';
+            const strongNode = document.createElement('strong');
+            const tmp = infoText.replace(/<\/?strong>/g, '');
+            strongNode.textContent = tmp;
+            infoCenter.appendChild( strongNode );
+        }
     }	
 
 
     function gameShowScore()
     {
-        var score = picCount - 2;
-        var myDiv = document.getElementById( "info_right" );
-        myDiv.innerHTML = "<strong>Score : " + score + "</strong>";
+        const score = picCount - 2;
+        const myDiv = document.getElementById( "info_right" );
+        myDiv.textContent = '';
+        const s = document.createElement('strong'); s.textContent = 'Score : ' + score; myDiv.appendChild(s);
 
         if ( snake_record && score > snake_record )
         {
-            myDiv = document.getElementById( "info_left" );
-            myDiv.innerHTML = "<strong>Record : " + score + "</strong>";
-            myDiv = document.getElementById( "info_right" );
-            myDiv.innerHTML = "<strong>Old Rec: " + snake_record + "</strong>";
+            myDiv = document.getElementById( "info_left" ); myDiv.textContent = ''; const sl = document.createElement('strong'); sl.textContent = 'Record : ' + score; myDiv.appendChild(sl);
+            myDiv = document.getElementById( "info_right" ); myDiv.textContent = ''; const so = document.createElement('strong'); so.textContent = 'Old Rec: ' + snake_record; myDiv.appendChild(so);
         }
         else
         {
-            myDiv = document.getElementById( "info_right" );
-            myDiv.innerHTML = "<strong>Score : " + score + "</strong>";
+            myDiv = document.getElementById( "info_right" ); myDiv.textContent = ''; const s2 = document.createElement('strong'); s2.textContent = 'Score : ' + score; myDiv.appendChild(s2);
         }
         if ( timer )
         {
@@ -130,7 +152,7 @@
 
     function attachEvents()
     {
-        document.onkeydown = startHandler;
+        document.addEventListener('keydown', startHandler, false);
     }
 
 
@@ -145,19 +167,29 @@
 
     function snakeGetSegment( arg_segId )
     {
-        var snakeSeg;
-        
-        if ( isNS )
+        const el = document.getElementById( arg_segId );
+        if ( !el ) return null;
+        const snakeSeg = el.style;
+
+        // If we have a stored state for this segment, prefer its coords
+        const segState = getSegmentById( arg_segId );
+        if ( segState )
         {
-            snakeSeg = document.getElementById( arg_segId ).style;
-            snakeSeg.segX = getNum( snakeSeg.left );
-            snakeSeg.segY = getNum( snakeSeg.top );
+            snakeSeg.segX = segState.x;
+            snakeSeg.segY = segState.y;
         }
         else
         {
-            snakeSeg = eval('document.all.' + arg_segId + '.style');
-            snakeSeg.segX  = snakeSeg.pixelLeft;
-            snakeSeg.segY  = snakeSeg.pixelTop;
+            if ( isNS )
+            {
+                snakeSeg.segX = getNum( snakeSeg.left );
+                snakeSeg.segY = getNum( snakeSeg.top );
+            }
+            else
+            {
+                snakeSeg.segX  = snakeSeg.pixelLeft;
+                snakeSeg.segY  = snakeSeg.pixelTop;
+            }
         }
         return snakeSeg;
     }
@@ -183,14 +215,17 @@
 
     function getPicSize()
     {
-        var object = document.createElement('div');
-        var docBody = document.getElementsByTagName('body')[0];
+        const object = document.createElement('div');
+        const docBody = document.getElementsByTagName('body')[0];
         object.id = "test";
-        object.innerHTML = '<img src="img/head.gif" border="0">';
+        const imgTest = document.createElement('img');
+        imgTest.src = 'img/head.gif';
+        imgTest.style.border = 0;
+        object.appendChild( imgTest );
         object.style.cssText = "Z-INDEX: 1; POSITION: absolute; VISIBILITY: visible";
         docBody.appendChild( object );
-        var picWidth = object.clientWidth;
-        var picHeight = object.clientHeight;
+        const picWidth = object.clientWidth;
+        const picHeight = object.clientHeight;
         docBody.removeChild( docBody.lastChild );
         
         if ( picWidth || picHeight )
@@ -208,57 +243,69 @@
 
     function snakeCreateHead()
     {
-        var object = document.createElement('div');
+        const object = document.createElement('div');
         object.id = "seg1";
-        object.innerHTML = '<img src="img/head.gif" alt="" border="0">';
         object.style.cssText = "Z-INDEX: 2; POSITION: absolute; VISIBILITY: visible";
-        object.lastChild.width = head_sz;
-        object.lastChild.height = head_sz;
+        const img = document.createElement('img');
+        img.src = 'img/head.gif';
+        img.alt = '';
+        img.width = head_sz;
+        img.height = head_sz;
+        object.appendChild( img );
         head_x = min_x;
         head_y = min_y;
         snakeMoveDivTo( object.style, head_x, head_y );       
         document.getElementsByTagName('body')[0].appendChild( object );
-        headSeg = snakeGetSegment( object.id );
-        headSeg.backgroundColor = "#00FF00";
-        picCount = 1;
+        addSegment( object, head_x, head_y );
+        const head = SnakeGame.state.segments[0];
+        head.el.style.backgroundColor = "#00FF00";
+        headSeg = head;
     }
 
 
     function snakeAddNewTarget()
     {
-        var object = document.createElement('div');
-        picCount++;
-        object.id = "seg" + picCount;
-        object.innerHTML = '<img src="img/seg.gif" alt="" border="0">';
+        const object = document.createElement('div');
+        const rnd_x = getrandom( min_x, max_x );
+        const rnd_y = getrandom( min_y, max_y );
+        object.id = "seg" + (SnakeGame.state.segments.length + 1);
         object.style.cssText = "Z-INDEX: 1; POSITION: absolute; VISIBILITY: visible";
+        const img = document.createElement('img');
+        img.src = 'img/seg.gif';
+        img.alt = '';
+        img.width = head_sz;
+        img.height = head_sz;
+        object.appendChild(img);
         object.style.backgroundColor = "#FF6347";
-        object.lastChild.width = head_sz;
-        object.lastChild.height = head_sz;
-        var rnd_x = getrandom( min_x, max_x );
-        var rnd_y = getrandom( min_y, max_y );
         snakeMoveDivTo( object.style, rnd_x, rnd_y );
         document.getElementsByTagName('body')[0].appendChild( object );
+        addSegment( object, rnd_x, rnd_y );
     }
 
 
     function getrandom( min_random, max_random )
     {
-        var range = max_random - min_random + 1;
+        const range = max_random - min_random + 1;
         return Math.floor(Math.random() * range) + min_random;
     }
 
 
     function snakeDrag()
     {
-        for ( var i = picCount - 1; i > 1; i-- )
+        const segs = SnakeGame.state.segments;
+        for ( let i = segs.length - 1; i > 0; i-- )
         {
-            var idCur = "seg" + i;
-            var idNext = "seg" + ( i - 1 );
-            var curSeg = snakeGetSegment( idCur );
-            var nxtSeg = snakeGetSegment( idNext );
-            snakeMoveDivTo( curSeg, nxtSeg.segX, nxtSeg.segY );
+            segs[i].x = segs[i-1].x;
+            segs[i].y = segs[i-1].y;
+            snakeMoveDivTo( segs[i].el.style, segs[i].x, segs[i].y );
         }
-        snakeMoveDivTo( headSeg, head_x, head_y );
+        // move head to new head coords
+        if ( segs.length > 0 )
+        {
+            snakeMoveDivTo( segs[0].el.style, head_x, head_y );
+            segs[0].x = head_x;
+            segs[0].y = head_y;
+        }
     }
 
 
@@ -269,13 +316,10 @@
         {
             return 0;
         }
-        for ( var i = picCount - 1; i > 1; i-- )
+        const segs = SnakeGame.state.segments;
+        for ( let i = 1; i < segs.length; i++ )
         {
-            var curSeg = snakeGetSegment( "seg" + i );
-
-            if ( ( curSeg.segX == arg_head_x )
-              && ( curSeg.segY == arg_head_y ) )
-            return 0;
+            if ( segs[i].x == arg_head_x && segs[i].y == arg_head_y ) return 0;
         }
         return 1;
     }
@@ -288,13 +332,14 @@
             clearTimeout( timer );
             timer = 0;
         }
-        document.onkeydown = null;
+        document.removeEventListener('keydown', startHandler, false);
+        document.removeEventListener('keydown', keyDownHandler, false);
     }
 
 
     function deleteObjects( arg_body )
     {
-        var docBody = ( arg_body ) ? arg_body : document.getElementsByTagName('body')[0];
+        const docBody = ( arg_body ) ? arg_body : document.getElementsByTagName('body')[0];
         
         while( docBody.lastChild )
         {
@@ -310,7 +355,7 @@
     function gameOver()
     {
         eventListenersStop();
-        headSeg.backgroundColor = "#FF0000";
+        if ( headSeg && headSeg.el ) headSeg.el.style.backgroundColor = "#FF0000";
         dlgDrawGameOver();
     }
 
@@ -325,16 +370,17 @@
 
     function getCurTarget()
     {
-        return snakeGetSegment( "seg" + picCount );
+        const segs = SnakeGame.state.segments;
+        return segs[ segs.length - 1 ];
     }
 
 
     function snakeEatTarget()
     {
-        var curTarget = getCurTarget();
+        const curTarget = getCurTarget();
 
-        var val = (2263842 - (picCount - 2) * 4096) & 0xFFFFFF;
-        curTarget.backgroundColor = "#" + val.toString(16).padStart(6,'0');
+        const val = (2263842 - (SnakeGame.state.segments.length - 2) * 4096) & 0xFFFFFF;
+        curTarget.el.style.backgroundColor = "#" + val.toString(16).padStart(6,'0');
         snakeAddNewTarget();
         gameShowScore();
         snDelay = ( snDelay >= 2 ) ? snDelay - 2 : 0;       
@@ -343,10 +389,10 @@
 
     function lookForTarget()
     {
-        var deltaMin = head_sz / 2 + 1;
-        var curTarget = getCurTarget();
-        var dx = Math.abs( curTarget.segX - headSeg.segX );
-        var dy = Math.abs( curTarget.segY - headSeg.segY );
+        const deltaMin = head_sz / 2 + 1;
+        const curTarget = getCurTarget();
+        const dx = Math.abs( curTarget.x - headSeg.x );
+        const dy = Math.abs( curTarget.y - headSeg.y );
 
         if ( dx < deltaMin && dy < deltaMin )
         {
@@ -359,7 +405,7 @@
 
     function switchMode()
     {
-        var scrStyle = snakeGetSegment( 'main' );
+        const scrStyle = snakeGetSegment( 'main' );
         window.aiMode = !window.aiMode;
         setBorderColor( scrStyle, window.aiMode );
 
@@ -382,14 +428,13 @@
     {
         aiPath = "";
 
-        for ( var i = 0; i < aiArr.length; i++ )
+        for ( let i = 0; i < aiArr.length; i++ )
             aiArr[ i ] = 0;
             
-        for ( var i = 1; i < picCount; i++ )
+        for ( let i = 0; i < SnakeGame.state.segments.length; i++ )
         {
-            var idCur = "seg" + i;
-            var curSeg = snakeGetSegment( idCur );
-            var snkXY = { x : curSeg.segX, y : curSeg.segY };
+            const curSeg = SnakeGame.state.segments[i];
+            const snkXY = { x : curSeg.x, y : curSeg.y };
 
             aiConvertXY( snkXY );
             aiSetCell( snkXY.x, snkXY.y, 1 );
@@ -417,7 +462,7 @@
     }
 
 
-    var aiGoPath = function()
+    const aiGoPath = function()
     {
         if ( aiPath == "" || ( arguments.callee.ind == aiPath.length ) || ( aiPath.length > xarr + yarr ) )
         {
@@ -452,10 +497,10 @@
 
     function aiPreparePath()
     {
-        var str = "";
-        var curTarget = getCurTarget();
-        var target = { x : curTarget.segX, y : curTarget.segY };
-        var head   = { x : headSeg.segX, y : headSeg.segY };
+        const str = "";
+        const curTarget = getCurTarget();
+        const target = { x : curTarget.x, y : curTarget.y };
+        const head   = { x : headSeg.x, y : headSeg.y };
         aiPath = "";
         aiGoPath.ind = 0;  // IE only: aiGo.ind = 0; 
         aiConvertXY( target );
@@ -467,12 +512,12 @@
 
     function aiSearchPath( arg_beg, arg_end, arg_str )
     {
-        var i = 0;
-        var start;
-        var str = "";
-        var sx = arg_beg.x - arg_end.x;
-        var sy = arg_beg.y - arg_end.y;
-        var matrix = [
+        let i = 0;
+        let start;
+        let str = "";
+        const sx = arg_beg.x - arg_end.x;
+        const sy = arg_beg.y - arg_end.y;
+        const matrix = [
                        [ 1,  0, 'r', 0 ] // 0. ->
                      , [ 0,  1, 'u', 0 ] // 1. /\
                      , [ -1, 0, 'l', 0 ] // 2. <-
@@ -514,8 +559,8 @@
 
         for ( i = 0; i < 4; i++ )
         {
-            var newx = arg_beg.x + matrix[i][0];
-            var newy = arg_beg.y + matrix[i][1];
+            const newx = arg_beg.x + matrix[i][0];
+            const newy = arg_beg.y + matrix[i][1];
 
             if ( aiGetCell( newx, newy ) == 0 )
             {             
@@ -531,10 +576,10 @@
 
     function aiGoHeuristic()
     {
-        var freeL = 0;
-        var freeT = 0;
-        var xold = xdir;
-        var yold = ydir;
+        const freeL = 0;
+        const freeT = 0;
+        const xold = xdir;
+        const yold = ydir;
         xdir = ydir = 0;
 
         if ( snakeCheckAt( head_x - head_sz, head_y ) )
@@ -590,21 +635,21 @@
                       , [  0, -1 ]
                         ];
 
-        var spoint  = { x : arg_x, y : arg_y };
+        const spoint  = { x : arg_x, y : arg_y };
         aiConvertXY( spoint );
         return aiFreel( spoint.x, spoint.y );
     }
 
 
-    var aiFreel = function( arg_x, arg_y )
+    const aiFreel = function( arg_x, arg_y )
     {
         aiSetCell( arg_x, arg_y, 1 );
-        var matrix = arguments.callee.matrix;
+        const matrix = arguments.callee.matrix;
 
-        for ( var i = 0; i < 4; i++ )
+        for ( let i = 0; i < 4; i++ )
         {
-            var newX = arg_x + matrix[i][0];
-            var newY = arg_y + matrix[i][1];
+            const newX = arg_x + matrix[i][0];
+            const newY = arg_y + matrix[i][1];
 
             if ( aiGetCell( newX, newY ) == 0 )
             {
@@ -620,9 +665,10 @@
 
    function startHandler( e )
    {
-        var eCode = ( isNS ) ? e.which : event.keyCode;
-        var keyArrow = ( eCode > 36 && eCode < 41 );
-        var keyShift = ( eCode === 16 );
+        e = e || window.event;
+        const eCode = e.keyCode || e.which;
+        const keyArrow = ( eCode > 36 && eCode < 41 );
+        const keyShift = ( eCode === 16 );
         
         if ( keyShift )
         {
@@ -630,12 +676,13 @@
         }
         else if ( keyArrow )
         {
-            if ( !isNS ) var e = event;
             keyDownHandler( e );
         }
         if ( ( keyShift && aiMode ) || keyArrow )
         {
-            document.onkeydown = keyDownHandler;
+            // Switch listeners: remove starter and bind active handler
+            document.removeEventListener('keydown', startHandler, false);
+            document.addEventListener('keydown', keyDownHandler, false);
             lookForTarget();
             mainLoop();
             gameShowTitle();
@@ -645,7 +692,9 @@
 
     function keyDownHandler( e )
     {
-        switch ( ( isNS ) ? e.which : event.keyCode )
+        e = e || window.event;
+        const code = e.keyCode || e.which;
+        switch ( code )
         {
             case 16: // shift
                 switchMode();
@@ -657,7 +706,7 @@
                 xdir = -head_sz;
                 ydir = 0;
                 break;
-            case 38: // down
+            case 38: // up
                 ydir = -head_sz;
                 xdir = 0;
                 break;
@@ -665,7 +714,7 @@
                 xdir = head_sz;
                 ydir = 0;
                 break;
-            case 40: // up
+            case 40: // down
                 ydir = head_sz;
                 xdir = 0;
                 break;
@@ -692,7 +741,7 @@
         if ( aiMode ) aiGoPath();
         head_x += xdir;
         head_y += ydir;
-        var snOk = snakeCheckAt( head_x, head_y );
+        const snOk = snakeCheckAt( head_x, head_y );
         snakeDrag();
         
         if ( !snOk )
@@ -711,7 +760,7 @@
 
     function setBorderColor( arg_style, arg_aimode )
     {
-        var strColor = ( arg_aimode ) ? "#66CDAA" : "#FFC700";
+        const strColor = ( arg_aimode ) ? "#66CDAA" : "#FFC700";
         arg_style.borderColor = strColor;
     }
 
@@ -719,22 +768,22 @@
     function drawBorder()
     {
         // Create main field.
-        var objBody = document.getElementsByTagName('body')[0];
-        var object = document.createElement('div');
-        var scrStyle = object.style;
+        const objBody = document.getElementsByTagName('body')[0];
+        const object = document.createElement('div');
+        const scrStyle = object.style;
         object.id = "main";
         objBody.innerHTML = "";
         objBody.style.backgroundColor = "#0000CC";
         objBody.appendChild( object );
         // calculate borders size width.
-        var minT = head_sz;
-        var minB = head_sz * 2;
-        var vertSize = ( ( wwidth - minT * 2 ) % head_sz );
-        var xLeft = minT + Math.floor( vertSize / 2 );
-        var xRight = xLeft + vertSize % 2;
-        var yTop = head_sz;
-        var horSize = ( ( wheight - yTop - minB ) % head_sz );
-        var yBottom = minB + horSize;
+        const minT = head_sz;
+        const minB = head_sz * 2;
+        const vertSize = ( ( wwidth - minT * 2 ) % head_sz );
+        const xLeft = minT + Math.floor( vertSize / 2 );
+        const xRight = xLeft + vertSize % 2;
+        const yTop = head_sz;
+        const horSize = ( ( wheight - yTop - minB ) % head_sz );
+        const yBottom = minB + horSize;
         // Is there enough space for snake?
         if ( ( wheight - yTop - yBottom < head_sz * 2 )
           || ( wwidth - xLeft - xRight  < head_sz * 2 )
@@ -765,9 +814,12 @@
 
     function dlgDrawUnable()
     {
-        var object = document.getElementsByTagName('body')[0];
-        object.innerHTML = '<h2 align = "center" style = "margin: 8px; border:1px solid #000000">UNABLE TO PLAY SNAKE</h2>';
-        object.style.backgroundColor = "#FF0000"; // Red
+        const body = document.getElementsByTagName('body')[0];
+        // Clear body and show message element
+        body.innerHTML = '';
+        const h2 = document.createElement('h2'); h2.align = 'center'; h2.style.margin = '8px'; h2.style.border = '1px solid #000000'; h2.textContent = 'UNABLE TO PLAY SNAKE';
+        body.appendChild( h2 );
+        body.style.backgroundColor = "#FF0000"; // Red
         document.title = "Unable to play Snake";
     }
 
@@ -795,17 +847,26 @@
 
     function dlgDrawWelcome()
     {
-        var htmlCode = '<h4>Welcome to Snake 1.0 !</h4>';
-        htmlCode += '<p align="center">Drive the snake with arrow keys,<br/>Spacebar - pause/resume game,<br/> Shift key - AI mode on/off.</p>';
-        htmlCode += '<button onclick = "dlgHandler( dlgWelcome );"> Play ! </button>';
-        dlgCreate( "dlgWelcome", htmlCode );
+        const container = document.createElement('div');
+        const h4 = document.createElement('h4'); h4.textContent = 'Welcome to Snake 1.0 !'; container.appendChild(h4);
+        const p = document.createElement('p'); p.align = 'center';
+        p.appendChild( document.createTextNode('Drive the snake with arrow keys,') );
+        p.appendChild( document.createElement('br') );
+        p.appendChild( document.createTextNode('Spacebar - pause/resume game,') );
+        p.appendChild( document.createElement('br') );
+        p.appendChild( document.createTextNode('Shift key - AI mode on/off.') );
+        container.appendChild(p);
+        const btn = document.createElement('button'); btn.type = 'button'; btn.textContent = 'Play !'; btn.onclick = function(){ dlgHandler( document.getElementById('dlgWelcome') ); };
+        container.appendChild(btn);
+        dlgCreate( "dlgWelcome", container );
     }
 
 
     function dlgDrawGameOver()
     {
-        var score = picCount - 2;
-        var htmlCode = "";
+        const score = SnakeGame.state.segments.length - 2;
+        const container = document.createElement('div');
+        const h4 = document.createElement('h4'); h4.align = 'center';
 
         if ( score > snake_record )
         {
@@ -813,49 +874,61 @@
 
             if (aiMode)
             {
-                htmlCode = '<h4 align="center"> Congratulate Me ! </h4>';
-                htmlCode += '<p align="center">I have made new record: ' + score + '</p>';
+                h4.textContent = 'Congratulate Me !';
+                container.appendChild( h4 );
+                const p = document.createElement('p'); p.align = 'center'; p.textContent = 'I have made new record: ' + score; container.appendChild(p);
             }
             else
             {
-                htmlCode = '<h4 align="center"> Congratulations ! </h4>';
-                htmlCode += '<p align="center">You have new record: ' + score + '</p>';
+                h4.textContent = 'Congratulations !'; container.appendChild( h4 );
+                const p = document.createElement('p'); p.align = 'center'; p.textContent = 'You have new record: ' + score; container.appendChild(p);
             }
         }
         else
         {
-            htmlCode = '<h4 align="center">Game over !</h4>';
-            htmlCode += '<p align="center">Your score: ' + score + '</p>';
+            h4.textContent = 'Game over !'; container.appendChild( h4 );
+            const p = document.createElement('p'); p.align = 'center'; p.textContent = 'Your score: ' + score; container.appendChild(p);
         }
-        htmlCode += '<button onclick = "dlgHandler( dlgGameOver );"> Play again! </button>';
-        dlgCreate( "dlgGameOver", htmlCode );
+        const btn = document.createElement('button'); btn.type = 'button'; btn.textContent = 'Play again!'; btn.onclick = function(){ dlgHandler( document.getElementById('dlgGameOver') ); };
+        container.appendChild( btn );
+        dlgCreate( "dlgGameOver", container );
         gameShowTitle();
     }
 
 
-    function dlgCreate( arg_dlg_id, arg_innerHtml )
+    function dlgCreate( arg_dlg_id, arg_content )
     {
-        var object = document.createElement('div');
+        const object = document.createElement('div');
         object.id = arg_dlg_id;
         object.className = "dlg_welcome_class";
         object.align = "center";
-        object.innerHTML = arg_innerHtml;
         object.style.zIndex = 3;
         setBorderColor( object.style, aiMode );
+        // Append node content if provided as Node, otherwise fallback to string
+        if ( arg_content instanceof Node )
+        {
+            object.appendChild( arg_content );
+        }
+        else if ( typeof arg_content === 'string' )
+        {
+            const temp = document.createElement('div');
+            temp.innerHTML = arg_content; // fallback for legacy callers
+            while ( temp.firstChild ) object.appendChild( temp.firstChild );
+        }
         document.getElementsByTagName('body')[0].appendChild( object );
         snakeMoveDivTo( object.style, ( wwidth - object.clientWidth ) / 2, ( wheight - object.clientHeight ) / 2 );
-        object.lastChild.focus();    
+        if ( object.lastChild && object.lastChild.focus ) object.lastChild.focus();
     }
 
 
     function dlgInfoCreate( arg_margin_left, arg_margin_right, arg_bottom )
     {
-        var object1 = document.createElement('div');
-        var object2 = document.createElement('div');
-        var docBody = document.getElementsByTagName('body')[0];
+        const object1 = document.createElement('div');
+        const object2 = document.createElement('div');
+        const docBody = document.getElementsByTagName('body')[0];
         object1.id = "info_left";
         object2.id = "info_right";
-        object1.innerHTML = "<strong>Record : " + snake_record + "</strong>";
+        const strongRec = document.createElement('strong'); strongRec.textContent = 'Record : ' + snake_record; object1.appendChild( strongRec );
         object1.style.left = arg_margin_left + 'px';
         object2.style.right = arg_margin_right + 'px';
         docBody.appendChild( object2 );
@@ -864,14 +937,14 @@
 
         if ( wwidth > 470 )
         {
-            var object3 = document.createElement('div');
+            const object3 = document.createElement('div');
             object3.id = "info_center";
             object3.align = "center";
             docBody.appendChild( object3 );
             object3.style.zIndex = 3;
         }
 
-        var delta = arg_bottom - object1.clientHeight - head_sz;
+        const delta = arg_bottom - object1.clientHeight - head_sz;
         if ( delta <= 0 ) delta = 1;
         object1.style.bottom = object2.style.bottom = delta + 'px';
         if ( object3 ) object3.style.bottom = delta + 'px';
